@@ -1088,6 +1088,8 @@
     gap: 20px; margin-top: 40px;
   }
   .logos .imgph { font-size: 24px; }
+  .logos .imgph img { width: 50%; height: 50%; object-fit: contain; filter: brightness(0) invert(1); opacity: 0.8; transition: opacity 0.2s; }
+  .logos .imgph:hover img { opacity: 1; }
 
   /* interface slide */
   .iface {
@@ -1609,14 +1611,14 @@
       </div>
 
       <div class="logos">
-        <div class="imgph">LOGO · ENTERPRISE SAAS</div>
-        <div class="imgph">LOGO · STARTUP TECH</div>
-        <div class="imgph">LOGO · AGÊNCIA DIGITAL</div>
-        <div class="imgph">LOGO · FINTECH</div>
-        <div class="imgph">LOGO · E-COMMERCE</div>
-        <div class="imgph">LOGO · CONSULTORIA</div>
-        <div class="imgph">LOGO · TIME INTERNO</div>
-        <div class="imgph">LOGO · OPEN SOURCE</div>
+        <div class="imgph"><img src="assets/logo-1.png" alt="Logo 1"></div>
+        <div class="imgph"><img src="assets/logo-2.png" alt="Logo 2"></div>
+        <div class="imgph"><img src="assets/logo-3.png" alt="Logo 3"></div>
+        <div class="imgph"><img src="assets/logo-4.png" alt="Logo 4"></div>
+        <div class="imgph"><img src="assets/logo-5.png" alt="Logo 5"></div>
+        <div class="imgph"><img src="assets/logo-6.png" alt="Logo 6"></div>
+        <div class="imgph"><img src="assets/logo-7.png" alt="Logo 7"></div>
+        <div class="imgph"><img src="assets/logo-8.png" alt="Logo 8"></div>
       </div>
     </div>
 
@@ -1959,5 +1961,164 @@
 </script>
 
 
+
+<!-- ── Cinematic animations ─────────────────────────────────────────── -->
+<div id="deck-trans"></div>
+
+<style>
+  @keyframes anim-reveal-in {
+    from { opacity: 0; transform: translateY(28px) scale(0.97); filter: blur(8px); }
+    to   { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+  }
+  @keyframes deck-trans-flash {
+    0%   { opacity: 0; }
+    22%  { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  .anim-hidden {
+    opacity: 0 !important;
+    transform: translateY(28px) scale(0.97) !important;
+    filter: blur(8px) !important;
+    transition: none !important;
+    pointer-events: none;
+  }
+  .anim-reveal {
+    animation: anim-reveal-in 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+  }
+  #deck-trans {
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 8000;
+    background:
+      radial-gradient(ellipse 70% 60% at 50% 50%, rgba(139,92,246,0.28), transparent 65%),
+      #08050E;
+    opacity: 0;
+  }
+  #deck-trans.flash {
+    animation: deck-trans-flash 0.5s cubic-bezier(0.4, 0, 0.6, 1) forwards;
+  }
+  @media print {
+    .anim-hidden { opacity: 1 !important; transform: none !important; filter: none !important; }
+    #deck-trans  { display: none !important; }
+
+    /* Fix h3 gradient-text on slide 05 — background-clip:text fails in print */
+    .diff h3 {
+      background: none !important;
+      -webkit-background-clip: unset !important;
+      background-clip: unset !important;
+      -webkit-text-fill-color: #FFFFFF !important;
+      color: #FFFFFF !important;
+    }
+
+    /* Fix slide 13 orbs — blur + mix-blend-mode:screen fail in print */
+    .orbs { display: none !important; }
+    section[data-label="13 Obrigado"] {
+      background:
+        radial-gradient(ellipse 70% 55% at 50% 0%, rgba(225, 85, 117, 0.55), transparent 65%),
+        radial-gradient(ellipse 55% 55% at 0% 100%, rgba(139, 92, 246, 0.55), transparent 65%),
+        radial-gradient(ellipse 50% 50% at 100% 100%, rgba(183, 55, 90, 0.45), transparent 65%),
+        #08050E !important;
+    }
+  }
+</style>
+
+<script>
+(function () {
+  const SEQS = {
+    '01 Capa':            ['.cover-eyebrow', '.cover-mark', '.cover-tagline'],
+    '02 O que é':         ['.frame > .eyebrow', '.title', '.def-grid .col:first-child > div:last-child', '.col:last-child .eyebrow', '.def-list .item'],
+    '03 Como funciona':   ['.frame > .eyebrow', '.title', '.body', '.how-col'],
+    '04 Funcionalidades': ['.frame > .eyebrow', '.title', '.row > .tag', '.feat-card'],
+    '05 Diferenciais':    ['.frame > .eyebrow', '.title', '.diff'],
+    '06 Custos':          ['.frame > .eyebrow', '.title', '.row > .tag', '.price'],
+    '07 Público-alvo':    ['.frame > .eyebrow', '.title', '.aud .eyebrow', '.tagcloud', '.u'],
+    '08 Adoção':          ['.frame > .eyebrow', '.title', '.row > .tag', '.logos'],
+    '09 Interface':       ['.frame > .eyebrow', '.title', '.iface-copy .body', '.iface-pillz', '.iface-canvas'],
+    '10 Exemplo':         ['.frame > .eyebrow', '.title', '.step', '.benefits'],
+    '11 Conclusão':       ['.frame > .eyebrow', '.title', '.body', '.p'],
+    '12 Referências':     ['.frame > .eyebrow', '.title', '.r'],
+    '13 Obrigado':        ['.thanks-eyebrow', '.thanks-title', '.thanks-card'],
+  };
+
+  const stage = document.querySelector('deck-stage');
+  const trans  = document.getElementById('deck-trans');
+  const animMap = new Map(); // section → ordered element array
+
+  function getSections() {
+    return Array.from(stage.querySelectorAll('section'))
+                .filter(s => !s.hasAttribute('data-deck-skip'));
+  }
+
+  function initSection(sec) {
+    const label = sec.getAttribute('data-label') || '';
+    const key   = Object.keys(SEQS).find(k => k === label);
+    if (!key) { animMap.set(sec, []); return; }
+
+    const elems = [];
+    for (const sel of SEQS[key]) {
+      const matches = Array.from(sec.querySelectorAll(sel))
+                           .filter(el => !elems.some(p => p.contains(el)));
+      elems.push(...matches);
+    }
+    animMap.set(sec, elems);
+    elems.forEach(el => el.classList.add('anim-hidden'));
+  }
+
+  // Reveal all elements of a section in staggered cascade
+  function revealSection(sec) {
+    const elems = animMap.get(sec) || [];
+    elems.forEach((el, i) => {
+      el.style.animationDelay = (i * 75) + 'ms';
+      el.classList.remove('anim-hidden');
+      el.classList.add('anim-reveal');
+      el.addEventListener('animationend', () => {
+        el.classList.remove('anim-reveal');
+        el.style.animationDelay = '';
+      }, { once: true });
+    });
+  }
+
+  // Re-hide all elements so the reveal plays fresh on next visit
+  function hideSection(sec) {
+    (animMap.get(sec) || []).forEach(el => {
+      el.classList.remove('anim-reveal');
+      el.style.animationDelay = '';
+      el.classList.add('anim-hidden');
+    });
+  }
+
+  function playTransition() {
+    trans.classList.remove('flash');
+    void trans.offsetWidth;
+    trans.classList.add('flash');
+    trans.addEventListener('animationend', () => trans.classList.remove('flash'), { once: true });
+  }
+
+  // On slide change: transition flash → hide old → reveal new
+  let curIdx = 0;
+  window.addEventListener('message', e => {
+    const d = e.data;
+    if (!d) return;
+    const idx = typeof d.slideIndexChanged === 'number' ? d.slideIndexChanged : -1;
+    if (idx < 0 || idx === curIdx) return;
+
+    playTransition();
+    const sections = getSections();
+    hideSection(sections[curIdx]);
+    curIdx = idx;
+    // Small delay so the transition flash covers the swap
+    setTimeout(() => revealSection(sections[curIdx]), 120);
+  });
+
+  // Init: hide all, then auto-reveal the first slide
+  const go = () => {
+    const sections = getSections();
+    sections.forEach(initSection);
+    setTimeout(() => revealSection(sections[0]), 300);
+  };
+  document.readyState === 'loading'
+    ? document.addEventListener('DOMContentLoaded', go)
+    : setTimeout(go, 200);
+})();
+</script>
 
 </body></html>
